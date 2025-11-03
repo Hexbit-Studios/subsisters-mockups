@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Subsisters - Gameplay Flow Map</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Audiowide&family=Exo+2:wght@400;700&family=Space+Grotesk:wght@300;400&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 300;
+        background: linear-gradient(180deg, #0a0a1f 0%, #1a0a2e 100%);
+        color: #00ffff;
+        padding: 40px 20px;
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1600px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        font-family: "Audiowide", sans-serif;
+        text-align: center;
+        font-size: 2.5em;
+        margin-bottom: 10px;
+        text-shadow: 0 0 5px #00ffff, 0 0 10px #ff00ff;
+        letter-spacing: 0.1em;
+      }
+
+      .back-link {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        padding: 10px 20px;
+        background: rgba(0, 255, 255, 0.2);
+        border: 2px solid #00ffff;
+        color: #00ffff;
+        text-decoration: none;
+        font-family: "Exo 2", sans-serif;
+        font-weight: 700;
+        font-size: 0.9em;
+        border-radius: 5px;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        z-index: 1000;
+      }
+
+      .back-link:hover {
+        background: rgba(0, 255, 255, 0.4);
+        box-shadow: 0 0 15px #00ffff;
+        transform: translateX(-3px);
+      }
+
+      .back-link::before {
+        content: "◄";
+        font-size: 1.2em;
+      }
+
+      .subtitle {
+        text-align: center;
+        font-size: 1.2em;
+        color: #ff00ff;
+        margin-bottom: 40px;
+        opacity: 0.8;
+      }
+
+      .legend {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        margin-bottom: 40px;
+        flex-wrap: wrap;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.9em;
+      }
+
+      .legend-box {
+        width: 30px;
+        height: 30px;
+        border: 2px solid;
+        border-radius: 5px;
+      }
+
+      .flow-container {
+        position: relative;
+        background: rgba(0, 0, 0, 0.3);
+        border: 2px solid #00ffff;
+        border-radius: 10px;
+        padding: 40px;
+        box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+      }
+
+      /* Node styles */
+      .node {
+        background: linear-gradient(
+          135deg,
+          rgba(10, 10, 31, 0.95) 0%,
+          rgba(26, 10, 46, 0.95) 100%
+        );
+        border: 3px solid;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 20px;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.3s;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+      }
+
+      .node:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px currentColor;
+      }
+
+      .node.start {
+        border-color: #00ff00;
+        background: linear-gradient(
+          135deg,
+          rgba(0, 50, 0, 0.8) 0%,
+          rgba(0, 100, 0, 0.6) 100%
+        );
+      }
+
+      .node.decision {
+        border: none;
+        color: #ffd700;
+        background: linear-gradient(
+          135deg,
+          rgba(50, 50, 0, 0.8) 0%,
+          rgba(100, 100, 0, 0.6) 100%
+        );
+        clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        padding: 30px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .node.process {
+        border-color: #00ffff;
+      }
+
+      .node.action {
+        border-color: #ff00ff;
+      }
+
+      .node.end {
+        border-color: #ff0000;
+        background: linear-gradient(
+          135deg,
+          rgba(50, 0, 0, 0.8) 0%,
+          rgba(100, 0, 0, 0.6) 100%
+        );
+      }
+
+      .node.meta {
+        border-color: #ffd700;
+        background: linear-gradient(
+          135deg,
+          rgba(50, 40, 0, 0.8) 0%,
+          rgba(100, 80, 0, 0.6) 100%
+        );
+      }
+
+      .node-title {
+        font-family: "Exo 2", sans-serif;
+        font-size: 1.3em;
+        font-weight: 700;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .node-desc {
+        font-size: 0.9em;
+        opacity: 0.9;
+        line-height: 1.6;
+      }
+
+      .node-time {
+        margin-top: 10px;
+        font-size: 0.8em;
+        opacity: 0.7;
+        font-style: italic;
+      }
+
+      /* Layout grid */
+      .flow-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        position: relative;
+      }
+
+      .flow-row {
+        display: contents;
+      }
+
+      /* Arrows */
+      .arrow {
+        position: absolute;
+        pointer-events: none;
+      }
+
+      .arrow-line {
+        stroke: #00ffff;
+        stroke-width: 3;
+        fill: none;
+        filter: drop-shadow(0 0 5px #00ffff);
+        animation: dash 20s linear infinite;
+      }
+
+      .arrow-line.decision {
+        stroke: #ffd700;
+        filter: drop-shadow(0 0 5px #ffd700);
+      }
+
+      .arrow-line.meta {
+        stroke: #ff00ff;
+        stroke-dasharray: 10, 5;
+        filter: drop-shadow(0 0 5px #ff00ff);
+      }
+
+      @keyframes dash {
+        to {
+          stroke-dashoffset: -1000;
+        }
+      }
+
+      .arrow-label {
+        fill: #00ffff;
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      /* Phase headers */
+      .phase-header {
+        font-family: "Audiowide", sans-serif;
+        grid-column: 1 / -1;
+        text-align: center;
+        font-size: 1.8em;
+        color: #ff00ff;
+        text-shadow: 0 0 15px #ff00ff;
+        margin: 30px 0 20px;
+        padding: 15px;
+        background: rgba(255, 0, 255, 0.1);
+        border: 2px solid #ff00ff;
+        border-radius: 10px;
+      }
+
+      /* Info panel */
+      .info-panel {
+        position: fixed;
+        top: 50%;
+        right: 20px;
+        transform: translateY(-50%);
+        width: 300px;
+        background: rgba(0, 0, 0, 0.9);
+        border: 2px solid #ff00ff;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+        display: none;
+        z-index: 1000;
+      }
+
+      .info-panel.show {
+        display: block;
+        animation: slideIn 0.3s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateY(-50%) translateX(100px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(-50%) translateX(0);
+          opacity: 1;
+        }
+      }
+
+      .info-title {
+        font-family: "Exo 2", sans-serif;
+        font-size: 1.4em;
+        color: #ffd700;
+        margin-bottom: 15px;
+        text-shadow: 0 0 10px #ffd700;
+      }
+
+      .info-content {
+        font-size: 0.95em;
+        line-height: 1.8;
+      }
+
+      .info-section {
+        margin-bottom: 15px;
+      }
+
+      .info-label {
+        font-family: "Exo 2", sans-serif;
+        color: #00ffff;
+        font-weight: 700;
+        margin-bottom: 5px;
+      }
+
+      /* Responsive */
+      @media (max-width: 1200px) {
+        .flow-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        .info-panel {
+          position: relative;
+          top: auto;
+          right: auto;
+          transform: none;
+          width: 100%;
+          margin-top: 20px;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .flow-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Highlight effect */
+      .node.highlight {
+        animation: highlight 1s ease-in-out;
+      }
+
+      @keyframes highlight {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+          box-shadow: 0 0 30px currentColor;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a href="index.html" class="back-link">BACK</a>
+    <div class="container">
+      <h1>SUBSISTERS</h1>
+      <div class="subtitle">Complete Gameplay Flow Map</div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <div
+            class="legend-box"
+            style="border-color: #00ff00; background: rgba(0, 255, 0, 0.2)"
+          ></div>
+          <span>Start Point</span>
+        </div>
+        <div class="legend-item">
+          <div
+            class="legend-box"
+            style="border-color: #00ffff; background: rgba(0, 255, 255, 0.2)"
+          ></div>
+          <span>Process</span>
+        </div>
+        <div class="legend-item">
+          <div
+            class="legend-box"
+            style="border-color: #ffd700; background: rgba(255, 215, 0, 0.2)"
+          ></div>
+          <span>Decision</span>
+        </div>
+        <div class="legend-item">
+          <div
+            class="legend-box"
+            style="border-color: #ff00ff; background: rgba(255, 0, 255, 0.2)"
+          ></div>
+          <span>Action</span>
+        </div>
+        <div class="legend-item">
+          <div
+            class="legend-box"
+            style="border-color: #ff0000; background: rgba(255, 0, 0, 0.2)"
+          ></div>
+          <span>End Point</span>
+        </div>
+      </div>
+
+      <div class="flow-container">
+        <div class="flow-grid">
+          <!-- Phase 1: Pre-Run -->
+          <div class="phase-header">PHASE 1: PRE-RUN (2-5 minutes)</div>
+
+          <div class="node start" data-info="start">
+            <div class="node-title">START</div>
+            <div class="node-desc">
+              Player launches game and reaches main menu
+            </div>
+            <div class="node-time">~0 seconds</div>
+          </div>
+
+          <div class="node process" data-info="character">
+            <div class="node-title">SELECT CHARACTER</div>
+            <div class="node-desc">
+              Choose from 9 planetary sisters (3 unlocked at start)
+            </div>
+            <div class="node-time">~30-60 seconds</div>
+          </div>
+
+          <div class="node action" data-info="deck">
+            <div class="node-title">BUILD DECK</div>
+            <div class="node-desc">
+              Select 20-25 cards from collection for this run
+            </div>
+            <div class="node-time">~1-3 minutes</div>
+          </div>
+
+          <div class="node process" data-info="review">
+            <div class="node-title">REVIEW BUILD</div>
+            <div class="node-desc">Check deck strategy and synergies</div>
+            <div class="node-time">~30 seconds</div>
+          </div>
+
+          <!-- Phase 2: Early Game -->
+          <div class="phase-header">
+            PHASE 2: RUN - EARLY GAME (0-10 minutes)
+          </div>
+
+          <div class="node action" data-info="spawn">
+            <div class="node-title">ENTER ARENA</div>
+            <div class="node-desc">
+              Player spawns in center, enemies begin appearing
+            </div>
+            <div class="node-time">0:00 - Start of run</div>
+          </div>
+
+          <div class="node process" data-info="combat">
+            <div class="node-title">COMBAT LOOP</div>
+            <div class="node-desc">
+              • Move to avoid enemies<br />
+              • Auto-fire weapons<br />
+              • Collect XP orbs<br />
+              • Survive waves<br />
+              • Play cards from hand
+            </div>
+            <div class="node-time">Continuous</div>
+          </div>
+
+          <div class="node decision" data-info="levelup-decision">
+            <div class="node-title">LEVEL UP?</div>
+            <div class="node-desc">Enough XP collected?</div>
+          </div>
+
+          <div class="node action" data-info="levelup">
+            <div class="node-title">CARD SELECTION</div>
+            <div class="node-desc">
+              Choose 1 of 3 cards from YOUR deck<br />
+              • Weapon upgrade<br />
+              • Item stack<br />
+              • New weapon<br />
+              • Evolution
+            </div>
+            <div class="node-time">~2-5 seconds each</div>
+          </div>
+
+          <!-- Phase 3: Mid Game -->
+          <div class="phase-header">
+            PHASE 3: RUN - MID GAME (10-20 minutes)
+          </div>
+
+          <div class="node process" data-info="power">
+            <div class="node-title">POWER CURVE</div>
+            <div class="node-desc">
+              Build gains momentum:<br />
+              • Multiple weapons active<br />
+              • Items stacking<br />
+              • Synergies emerging<br />
+              • Screen-clearing power
+            </div>
+            <div class="node-time">10:00 - 15:00</div>
+          </div>
+
+          <div class="node decision" data-info="miniboss-decision">
+            <div class="node-title">MINI-BOSS?</div>
+            <div class="node-desc">Time: 3, 6, 10 min?</div>
+          </div>
+
+          <div class="node action" data-info="miniboss">
+            <div class="node-title">MINI-BOSS FIGHT</div>
+            <div class="node-desc">
+              Elite enemy appears:<br />
+              • Larger HP pool<br />
+              • Special attacks<br />
+              • Bonus XP on defeat
+            </div>
+            <div class="node-time">~30-60 seconds</div>
+          </div>
+
+          <div class="node decision" data-info="evolution-decision">
+            <div class="node-title">EVOLUTION?</div>
+            <div class="node-desc">Weapon + Item combo?</div>
+          </div>
+
+          <!-- Phase 4: Late Game -->
+          <div class="phase-header">PHASE 4: RUN - LATE GAME (20+ minutes)</div>
+
+          <div class="node action" data-info="evolution">
+            <div class="node-title">EVOLUTION</div>
+            <div class="node-desc">
+              Weapon transforms:<br />
+              • New visual effects<br />
+              • Enhanced abilities<br />
+              • Screen-wide destruction<br />
+              • Peak power fantasy
+            </div>
+            <div class="node-time">~15:00 onwards</div>
+          </div>
+
+          <div class="node decision" data-info="boss-decision">
+            <div class="node-title">20 MINUTES?</div>
+            <div class="node-desc">Boss appears</div>
+          </div>
+
+          <div class="node action" data-info="boss">
+            <div class="node-title">AREA BOSS</div>
+            <div class="node-desc">
+              Major challenge:<br />
+              • Multiple phases<br />
+              • Pattern attacks<br />
+              • Must defeat to progress<br />
+              • Huge XP reward
+            </div>
+            <div class="node-time">~2-5 minutes</div>
+          </div>
+
+          <div class="node decision" data-info="death-decision">
+            <div class="node-title">VICTORY?</div>
+            <div class="node-desc">Boss defeated?</div>
+          </div>
+
+          <!-- Phase 5: Post-Run -->
+          <div class="phase-header">PHASE 5: POST-RUN (1-2 minutes)</div>
+
+          <div class="node end" data-info="death">
+            <div class="node-title">💀 DEATH</div>
+            <div class="node-desc">
+              Player defeated<br />
+              Still earn rewards!
+            </div>
+          </div>
+
+          <div class="node process" data-info="victory">
+            <div class="node-title">🎉 VICTORY</div>
+            <div class="node-desc">
+              Boss defeated!<br />
+              Progression unlocked
+            </div>
+          </div>
+
+          <div class="node meta" data-info="stats">
+            <div class="node-title">STATS SCREEN</div>
+            <div class="node-desc">
+              View performance:<br />
+              • Time survived<br />
+              • Enemies killed<br />
+              • Damage dealt<br />
+              • Cards played
+            </div>
+            <div class="node-time">~15-30 seconds</div>
+          </div>
+
+          <div class="node meta" data-info="rewards">
+            <div class="node-title">REWARDS</div>
+            <div class="node-desc">
+              Meta-progression:<br />
+              • Earn stardust<br />
+              • Unlock new cards<br />
+              • Unlock characters<br />
+              • Achievements
+            </div>
+            <div class="node-time">~30-60 seconds</div>
+          </div>
+
+          <!-- Phase 6: Loop -->
+          <div class="phase-header">PHASE 6: LOOP</div>
+
+          <div class="node decision" data-info="continue-decision">
+            <div class="node-title">CONTINUE?</div>
+            <div class="node-desc">Try another run?</div>
+          </div>
+
+          <div class="node action" data-info="upgrade">
+            <div class="node-title">SPEND STARDUST</div>
+            <div class="node-desc">
+              Purchase upgrades:<br />
+              • Unlock new sisters<br />
+              • Unlock new cards<br />
+              • Expand deck size<br />
+              • Permanent upgrades
+            </div>
+            <div class="node-time">~1-2 minutes</div>
+          </div>
+
+          <div class="node start" data-info="restart">
+            <div class="node-title">NEW RUN</div>
+            <div class="node-desc">
+              "One more run!"<br />
+              Back to character select
+            </div>
+          </div>
+
+          <div class="node end" data-info="quit">
+            <div class="node-title">❌ QUIT</div>
+            <div class="node-desc">Save progress and exit</div>
+          </div>
+        </div>
+
+        <!-- SVG for arrows (simplified - would be more detailed in production) -->
+        <svg
+          style="
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+          "
+        >
+          <defs>
+            <marker
+              id="arrowhead"
+              markerWidth="10"
+              markerHeight="10"
+              refX="9"
+              refY="3"
+              orient="auto"
+            >
+              <polygon points="0 0, 10 3, 0 6" fill="#00ffff" />
+            </marker>
+          </defs>
+        </svg>
+      </div>
+    </div>
+
+    <div class="info-panel" id="infoPanel">
+      <div class="info-title" id="infoTitle">Node Information</div>
+      <div class="info-content" id="infoContent"></div>
+    </div>
+
+    <script>
+      const nodeInfo = {
+        start: {
+          title: "Game Start",
+          content: `
+                    <div class="info-section">
+                        <div class="info-label">Player Action:</div>
+                        Launch game, view main menu with options
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">UI Elements:</div>
+                        • Title logo with neon glow<br>
+                        • Start Run button (prominent)<br>
+                        • Deck Builder access<br>
+                        • Unlocks/Collection view<br>
+                        • Settings
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Goal:</div>
+                        Get player into a run quickly (< 30 seconds) or into deck building for strategy
+                    </div>
+                `,
+        },
+        character: {
+          title: "Character Selection",
+          content: `
+                    <div class="info-section">
+                        <div class="info-label">9 Planetary Sisters:</div>
+                        Mercury, Venus, Mars, Earth, Jupiter, Saturn, Neptune, Uranus, Pluto
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Starting Unlock:</div>
+                        3 characters available (Mercury, Venus, Mars)
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Character Stats:</div>
+                        Each sister has unique stats and starting deck
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">UI:</div>
+                        Grid or carousel showing sisters with their silhouettes and stats
+                    </div>
+                `,
+        },
+        deck: {
+          title: "Deck Building",
+          content: `
+                    <div class="info-section">
+                        <div class="info-label">Deck Size:</div>
+                        20-25 cards (expandable to 40 via unlocks)
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Card Types:</div>
+                        • 12 Zodiac Weapons<br>
+                        • 10 Celestial Items<br>
+                        • 15+ Evolution cards<br>
+                        • 10+ Synergy cards
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Strategy:</div>
+                        Choose cards that synergize. Include 2-3 copies of key cards for consistency.
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Time Investment:</div>
+                        New players: 2-3 minutes<br>
+                        Veterans: 30-60 seconds
+                    </div>
+                `,
+        },
+        combat: {
+          title: "Core Combat Loop",
+          content: `
+                    <div class="info-section">
+                        <div class="info-label">Player Actions:</div>
+                        • Move with WASD/Arrow Keys<br>
+                        • Weapons auto-fire<br>
+                        • Collect XP orbs<br>
+                        • Avoid enemy contact
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Enemy Behavior:</div>
+                        Spawn off-screen and move toward player in waves
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Win Condition:</div>
+                        Survive 20 minutes OR defeat area boss
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Lose Condition:</div>
+                        Player HP reaches 0
+                    </div>
+                `,
+        },
+        levelup: {
+          title: "Level Up Card Selection",
+          content: `
+                    <div class="info-section">
+                        <div class="info-label">Trigger:</div>
+                        Player fills XP bar (formula: 100 * 1.5^level)
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Presentation:</div>
+                        • Game pauses (time freeze)<br>
+                        • Screen flash (gold)<br>
+                        • 3 cards appear from YOUR deck<br>
+                        • Synth sound effect
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Choice:</div>
+                        Player picks 1 of 3 cards using keyboard (1/2/3) or mouse click
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Speed:</div>
+                        Average 2-5 seconds per choice. Fast-paced!
+                    </div>
+                `,
+        },
+        evolution: {
+          title: "Weapon Evolution",
+          content: `
+                    <div class="info-section">
+                        <div class="info-label">Trigger:</div>
+                        Player has both Weapon (Level 8) + Specific Item
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Effect:</div>
+                        • Weapon transforms visually<br>
+                        • Massive power spike<br>
+                        • New attack patterns<br>
+                        • Screen-clearing potential
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Example:</div>
+                        Aries (Lv 8) + Galaxy Heart = Cosmic Ram<br>
+                        Effect: Piercing ram heals on hit
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Goal:</div>
+                        Create "WOW" moment and peak power fantasy
+                    </div>
+                `,
+        },
+        boss: {
+          title: "Area Boss Fight",
+          content: `
+                    <div class="info-section">
+                        <div class="info-label">Spawn Time:</div>
+                        Exactly 20:00 if player survives
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Behavior:</div>
+                        • Multiple attack phases<br>
+                        • Telegraphed attacks<br>
+                        • Large HP pool<br>
+                        • Arena-wide abilities
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Reward:</div>
+                        • Massive XP (2-3 level ups)<br>
+                        • Guaranteed rare card draw<br>
+                        • Bonus stardust<br>
+                        • Progression unlock
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Optional:</div>
+                        Player can ignore boss and continue survival mode for secret boss at 30 min
+                    </div>
+                `,
+        },
+        rewards: {
+          title: "Post-Run Rewards",
+          content: `
+                    <div class="info-section">
+                        <div class="info-label">Stardust Earned:</div>
+                        Based on time survived, enemies killed, and bonuses
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Uses for Stardust:</div>
+                        • Unlock new characters (500-1000 each)<br>
+                        • Unlock new cards (100-500 each)<br>
+                        • Expand deck size (200 per +5 slots)<br>
+                        • Cosmetic options
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Unlocks:</div>
+                        Characters, cards, achievements unlock based on conditions
+                    </div>
+                    <div class="info-section">
+                        <div class="info-label">Feel:</div>
+                        Every run should feel rewarding. No "wasted" runs!
+                    </div>
+                `,
+        },
+      };
+
+      // Add click handlers to all nodes
+      document.querySelectorAll(".node").forEach((node) => {
+        node.addEventListener("click", () => {
+          const infoKey = node.dataset.info;
+          if (infoKey && nodeInfo[infoKey]) {
+            showInfo(nodeInfo[infoKey]);
+            node.classList.add("highlight");
+            setTimeout(() => node.classList.remove("highlight"), 1000);
+          }
+        });
+      });
+
+      function showInfo(info) {
+        const panel = document.getElementById("infoPanel");
+        const title = document.getElementById("infoTitle");
+        const content = document.getElementById("infoContent");
+
+        title.textContent = info.title;
+        content.innerHTML = info.content;
+        panel.classList.add("show");
+      }
+
+      // Close info panel when clicking outside
+      document.addEventListener("click", (e) => {
+        const panel = document.getElementById("infoPanel");
+        if (!e.target.closest(".node") && !e.target.closest(".info-panel")) {
+          panel.classList.remove("show");
+        }
+      });
+    </script>
+  </body>
+</html>

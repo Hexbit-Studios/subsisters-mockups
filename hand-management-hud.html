@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Subsisters - In-Game HUD with Hand Management</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Audiowide&family=Exo+2:wght@400;700&family=Space+Grotesk:wght@300;400&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 300;
+        background: linear-gradient(135deg, #1a0a2e 0%, #0a0a1f 100%);
+        color: #00ffff;
+        overflow: hidden;
+        height: 100vh;
+      }
+
+      /* Simulated gameplay */
+      .game-view {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        background: radial-gradient(circle at center, #2a1a4e 0%, #0a0a1f 100%);
+      }
+
+      /* Fake player and enemies */
+      .player {
+        position: absolute;
+        bottom: 45%;
+        left: 50%;
+        transform: translate(-50%, 50%);
+        width: 40px;
+        height: 40px;
+        background: #ff00ff;
+        border-radius: 50%;
+        box-shadow: 0 0 30px #ff00ff;
+        animation: playerGlow 2s ease-in-out infinite;
+      }
+
+      @keyframes playerGlow {
+        0%,
+        100% {
+          box-shadow: 0 0 30px #ff00ff;
+        }
+        50% {
+          box-shadow: 0 0 50px #ff00ff, 0 0 70px #ff00ff;
+        }
+      }
+
+      .enemy {
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        background: #ff0000;
+        border-radius: 50%;
+        box-shadow: 0 0 20px #ff0000;
+        animation: enemyFloat 3s ease-in-out infinite;
+      }
+
+      @keyframes enemyFloat {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+
+      /* HUD Container */
+      .hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      /* Top HUD */
+      .top-hud {
+        position: absolute;
+        top: 70px;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 0 30px;
+      }
+
+      .level-display {
+        background: rgba(0, 0, 0, 0.8);
+        border: 2px solid #00ffff;
+        border-radius: 10px;
+        padding: 15px 25px;
+        box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+      }
+
+      .level-text {
+        font-family: "Audiowide", sans-serif;
+        font-size: 1.8em;
+        color: #ffd700;
+        text-shadow: 0 0 10px #ffd700;
+      }
+
+      .xp-bar-container {
+        margin-top: 8px;
+        width: 200px;
+        height: 12px;
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px solid #00ffff;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      .xp-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #00ffff 0%, #00ff00 100%);
+        width: 67%;
+        box-shadow: 0 0 10px #00ffff;
+        animation: pulse 2s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.7;
+        }
+      }
+
+      .timer {
+        font-family: "Audiowide", sans-serif;
+        background: rgba(0, 0, 0, 0.8);
+        border: 2px solid #ff00ff;
+        border-radius: 10px;
+        padding: 15px 25px;
+        font-size: 1.8em;
+        text-shadow: 0 0 10px #ff00ff;
+        box-shadow: 0 0 20px rgba(255, 0, 255, 0.5);
+      }
+
+      /* Bottom Center - HP */
+      .hp-container {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        border: 3px solid #ff0000;
+        border-radius: 15px;
+        padding: 20px 40px;
+        box-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+      }
+
+      .hp-text {
+        text-align: center;
+        font-size: 1.2em;
+        color: #ff0000;
+        margin-bottom: 8px;
+        font-weight: bold;
+      }
+
+      .hp-bar {
+        width: 300px;
+        height: 25px;
+        background: rgba(0, 0, 0, 0.6);
+        border: 2px solid #ff0000;
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .hp-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #ff0000 0%, #ff6b6b 100%);
+        width: 73%;
+        box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.3);
+      }
+
+      .hp-value {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 1.1em;
+        font-weight: bold;
+        color: white;
+        text-shadow: 0 0 5px black, 0 0 10px black;
+      }
+
+      /* Bottom Left - Active Weapons */
+      .weapons-panel {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        background: rgba(0, 0, 0, 0.8);
+        border: 2px solid #00ffff;
+        border-radius: 10px;
+        padding: 15px;
+        box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        pointer-events: auto;
+      }
+
+      .panel-title {
+        font-size: 0.9em;
+        color: #00ffff;
+        margin-bottom: 10px;
+        text-align: center;
+        letter-spacing: 0.1em;
+      }
+
+      .weapon-icons {
+        display: flex;
+        gap: 10px;
+      }
+
+      .weapon-icon {
+        width: 50px;
+        height: 50px;
+        background: rgba(0, 255, 255, 0.2);
+        border: 2px solid #00ffff;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8em;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .weapon-icon:hover {
+        transform: scale(1.1);
+        box-shadow: 0 0 20px #00ffff;
+      }
+
+      .weapon-level {
+        position: absolute;
+        bottom: -10px;
+        right: -10px;
+        background: #ffd700;
+        color: black;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7em;
+        font-weight: bold;
+        border: 2px solid black;
+      }
+
+      /* Bottom Right - HAND & MANA (MAIN FEATURE) */
+      .hand-panel {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.85);
+        border: 3px solid #ff00ff;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+        pointer-events: auto;
+        min-width: 400px;
+      }
+
+      .hand-title {
+        font-family: "Audiowide", sans-serif;
+        font-size: 1.2em;
+        color: #ff00ff;
+        margin-bottom: 15px;
+        text-align: center;
+        letter-spacing: 0.15em;
+        text-shadow: 0 0 10px #ff00ff;
+      }
+
+      .hand-cards {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 15px;
+        justify-content: center;
+      }
+
+      .hand-card {
+        width: 90px;
+        height: 130px;
+        background: linear-gradient(
+          135deg,
+          rgba(10, 10, 31, 0.95) 0%,
+          rgba(26, 10, 46, 0.95) 100%
+        );
+        border: 2px solid;
+        border-radius: 8px;
+        padding: 8px;
+        cursor: pointer;
+        transition: all 0.3s;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .hand-card:hover {
+        transform: translateY(-10px) scale(1.1);
+        z-index: 10;
+        box-shadow: 0 10px 30px currentColor;
+      }
+
+      .hand-card.common {
+        border-color: #ffffff;
+      }
+      .hand-card.rare {
+        border-color: #4169e1;
+      }
+      .hand-card.epic {
+        border-color: #9370db;
+      }
+      .hand-card.legendary {
+        border-color: #ffd700;
+      }
+
+      .hand-card.can-afford {
+        border-color: #00ff00;
+        box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+      }
+
+      .hand-card.cannot-afford {
+        opacity: 0.5;
+        filter: grayscale(50%);
+      }
+
+      .card-cost {
+        position: absolute;
+        top: 5px;
+        left: 5px;
+        background: rgba(0, 0, 0, 0.8);
+        border: 1px solid #00ffff;
+        border-radius: 4px;
+        padding: 2px 6px;
+        font-size: 0.75em;
+        font-weight: bold;
+        color: #00ffff;
+      }
+
+      .card-cost.affordable {
+        color: #00ff00;
+        border-color: #00ff00;
+      }
+
+      .card-stars {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        font-size: 0.8em;
+        color: #ffd700;
+        text-shadow: 0 0 5px #ffd700;
+      }
+
+      .card-icon-small {
+        font-size: 2.5em;
+        margin: 15px 0;
+        filter: drop-shadow(0 0 5px currentColor);
+      }
+
+      .card-name-small {
+        font-family: "Exo 2", sans-serif;
+        font-size: 0.65em;
+        text-align: center;
+        font-weight: 700;
+        text-transform: uppercase;
+        line-height: 1.2;
+      }
+
+      .card-hotkey {
+        font-family: "Audiowide", sans-serif;
+        position: absolute;
+        bottom: 5px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 255, 255, 0.3);
+        border: 1px solid #00ffff;
+        border-radius: 3px;
+        padding: 2px 6px;
+        font-size: 0.7em;
+      }
+
+      /* Mana Bar */
+      .mana-container {
+        width: 100%;
+      }
+
+      .mana-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.9em;
+        margin-bottom: 5px;
+        color: #00ffff;
+      }
+
+      .mana-value {
+        font-weight: bold;
+        color: #ffd700;
+      }
+
+      .mana-bar {
+        width: 100%;
+        height: 20px;
+        background: rgba(0, 0, 0, 0.6);
+        border: 2px solid #00ffff;
+        border-radius: 10px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .mana-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #0066ff 0%, #00ffff 100%);
+        width: 67%;
+        box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.3);
+        animation: manaGlow 2s ease-in-out infinite;
+      }
+
+      @keyframes manaGlow {
+        0%,
+        100% {
+          box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+        50% {
+          box-shadow: inset 0 0 30px rgba(255, 255, 255, 0.5), 0 0 20px #00ffff;
+        }
+      }
+
+      .mana-text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 0.9em;
+        font-weight: bold;
+        color: white;
+        text-shadow: 0 0 5px black, 0 0 10px black;
+      }
+
+      /* Spell cast effect */
+      @keyframes spellCast {
+        0% {
+          transform: scale(1) translateY(0);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.5) translateY(-50px);
+          opacity: 0.5;
+        }
+        100% {
+          transform: scale(2) translateY(-100px);
+          opacity: 0;
+        }
+      }
+
+      .casting {
+        animation: spellCast 0.6s ease-out;
+      }
+
+      /* Notification */
+      .notification {
+        font-family: "Audiowide", sans-serif;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.95);
+        border: 3px solid #00ffff;
+        border-radius: 10px;
+        padding: 30px 50px;
+        font-size: 2em;
+        color: #00ffff;
+        text-shadow: 0 0 20px #00ffff;
+        box-shadow: 0 0 50px rgba(0, 255, 255, 0.8);
+        display: none;
+        z-index: 1000;
+      }
+
+      .notification.show {
+        display: block;
+        animation: notificationPop 1s ease-out;
+      }
+
+      @keyframes notificationPop {
+        0% {
+          transform: translate(-50%, -50%) scale(0);
+          opacity: 0;
+        }
+        50% {
+          transform: translate(-50%, -50%) scale(1.2);
+          opacity: 1;
+        }
+        100% {
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 1;
+        }
+      }
+
+      /* Instructions */
+      .instructions {
+        position: absolute;
+        top: 40%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        font-size: 1.3em;
+        color: #ffd700;
+        text-shadow: 0 0 20px #ffd700;
+        opacity: 0.8;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .instructions-title {
+        font-family: "Audiowide", sans-serif;
+        font-size: 1.5em;
+        margin-bottom: 20px;
+      }
+
+      .instructions-list {
+        font-size: 0.8em;
+        line-height: 2;
+      }
+
+      /* Back to main link */
+      .back-link {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 1000;
+        padding: 10px 20px;
+        background: rgba(0, 255, 255, 0.2);
+        border: 2px solid #00ffff;
+        color: #00ffff;
+        text-decoration: none;
+        font-family: "Exo 2", sans-serif;
+        font-weight: 700;
+        font-size: 0.9em;
+        border-radius: 5px;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .back-link:hover {
+        background: rgba(0, 255, 255, 0.4);
+        box-shadow: 0 0 15px #00ffff;
+        transform: translateX(-3px);
+      }
+
+      .back-link::before {
+        content: "◄";
+        font-size: 1.2em;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="index.html" class="back-link">BACK</a>
+    <div class="game-view">
+      <!-- Fake player -->
+      <div class="player"></div>
+
+      <!-- Fake enemies -->
+      <div class="enemy" style="top: 20%; left: 30%"></div>
+      <div class="enemy" style="top: 40%; left: 70%"></div>
+      <div class="enemy" style="top: 60%; left: 20%"></div>
+      <div class="enemy" style="top: 30%; right: 25%"></div>
+
+      <!-- Instructions -->
+      <div class="instructions">
+        <div class="instructions-title">HAND MANAGEMENT SYSTEM</div>
+        <div class="instructions-list">
+          Click cards in your hand to cast spells<br />
+          Watch your mana (bottom-right)<br />
+          Cards with ★ are more powerful (held longer)<br />
+          Green border = can afford | Gray = not enough mana
+        </div>
+      </div>
+
+      <!-- HUD -->
+      <div class="hud">
+        <!-- Top HUD -->
+        <div class="top-hud">
+          <div class="level-display">
+            <div class="level-text">LEVEL 6</div>
+            <div class="xp-bar-container">
+              <div class="xp-bar"></div>
+            </div>
+            <div
+              style="
+                text-align: center;
+                margin-top: 5px;
+                font-size: 0.8em;
+                opacity: 0.7;
+              "
+            >
+              67% to Level 7
+            </div>
+          </div>
+
+          <div class="timer">TIME: 12:34</div>
+        </div>
+
+        <!-- Bottom Center - HP -->
+        <div class="hp-container">
+          <div class="hp-text">HEALTH</div>
+          <div class="hp-bar">
+            <div class="hp-fill"></div>
+            <div class="hp-value">73 / 100</div>
+          </div>
+        </div>
+
+        <!-- Bottom Left - Active Weapons -->
+        <div class="weapons-panel">
+          <div class="panel-title">ACTIVE WEAPONS</div>
+          <div class="weapon-icons">
+            <div class="weapon-icon">
+              <div class="weapon-icon-small">♈</div>
+              <div class="weapon-level">4</div>
+            </div>
+            <div class="weapon-icon">
+              <div class="weapon-icon-small">♊</div>
+              <div class="weapon-level">2</div>
+            </div>
+            <div class="weapon-icon" style="opacity: 0.3">+</div>
+          </div>
+        </div>
+
+        <!-- Bottom Right - HAND & MANA (NEW SYSTEM) -->
+        <div class="hand-panel">
+          <div class="hand-title">YOUR HAND</div>
+
+          <div class="hand-cards" id="handCards">
+            <!-- Card 1: Affordable spell -->
+            <div
+              class="hand-card rare can-afford"
+              data-cost="30"
+              data-name="Meteor Strike"
+              data-stars="2"
+            >
+              <div class="card-cost affordable">30</div>
+              <div class="card-stars">★★</div>
+              <div class="card-icon-small">☄</div>
+              <div class="card-name-small">METEOR STRIKE</div>
+            </div>
+
+            <!-- Card 2: Affordable spell -->
+            <div
+              class="hand-card common can-afford"
+              data-cost="40"
+              data-name="Blink Step"
+              data-stars="1"
+            >
+              <div class="card-cost affordable">40</div>
+              <div class="card-stars">★</div>
+              <div class="card-icon-small">⚡</div>
+              <div class="card-name-small">BLINK STEP</div>
+            </div>
+
+            <!-- Card 3: Too expensive -->
+            <div
+              class="hand-card epic cannot-afford"
+              data-cost="80"
+              data-name="Time Dilation"
+              data-stars="3"
+            >
+              <div class="card-cost">80</div>
+              <div class="card-stars">★★★</div>
+              <div class="card-icon-small">⏰</div>
+              <div class="card-name-small">TIME DILATION</div>
+            </div>
+
+            <!-- Card 4: Permanent upgrade in hand -->
+            <div
+              class="hand-card rare cannot-afford"
+              data-cost="100"
+              data-name="Galaxy Heart"
+              data-stars="0"
+            >
+              <div class="card-cost affordable">100</div>
+              <div class="card-icon-small">♥</div>
+              <div class="card-name-small">GALAXY HEART</div>
+            </div>
+          </div>
+
+          <div class="mana-container">
+            <div class="mana-label">
+              <span>MANA</span>
+              <span class="mana-value" id="manaValue">67 / 100</span>
+            </div>
+            <div class="mana-bar">
+              <div class="mana-fill" id="manaFill"></div>
+              <div class="mana-text" id="manaText">67 / 100</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notification -->
+      <div class="notification" id="notification"></div>
+    </div>
+
+    <script>
+      let mana = 67;
+      const maxMana = 100;
+      let manaRegen = 0.5; // per 100ms
+
+      // Mana regeneration
+      setInterval(() => {
+        if (mana < maxMana) {
+          mana = Math.min(maxMana, mana + manaRegen);
+          updateManaDisplay();
+          updateCardAffordability();
+        }
+      }, 100);
+
+      function updateManaDisplay() {
+        const manaPercent = (mana / maxMana) * 100;
+        document.getElementById("manaFill").style.width = manaPercent + "%";
+        document.getElementById("manaText").textContent =
+          Math.floor(mana) + " / " + maxMana;
+        document.getElementById("manaValue").textContent =
+          Math.floor(mana) + " / " + maxMana;
+      }
+
+      function updateCardAffordability() {
+        const cards = document.querySelectorAll(".hand-card");
+        cards.forEach((card) => {
+          const cost = parseInt(card.dataset.cost);
+          const costEl = card.querySelector(".card-cost");
+
+          if (cost === 0) {
+            // Permanent upgrade - always playable at level-up
+            card.classList.remove("cannot-afford");
+            card.classList.add("can-afford");
+          } else if (mana >= cost) {
+            card.classList.remove("cannot-afford");
+            card.classList.add("can-afford");
+            if (costEl) costEl.classList.add("affordable");
+          } else {
+            card.classList.add("cannot-afford");
+            card.classList.remove("can-afford");
+            if (costEl) costEl.classList.remove("affordable");
+          }
+        });
+      }
+
+      function showNotification(text) {
+        const notif = document.getElementById("notification");
+        notif.textContent = text;
+        notif.classList.add("show");
+        setTimeout(() => {
+          notif.classList.remove("show");
+        }, 1500);
+      }
+
+      // Card click handlers
+      document.querySelectorAll(".hand-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const cost = parseInt(card.dataset.cost);
+          const name = card.dataset.name;
+          const stars = card.dataset.stars;
+
+          if (cost === 0) {
+            showNotification("Permanents can only be applied at level-up!");
+            return;
+          }
+
+          if (mana >= cost) {
+            // Cast spell
+            mana -= cost;
+            updateManaDisplay();
+
+            // Animation - fade out and remove
+            card.classList.add("casting");
+
+            // Show effect
+            const starText = stars > 0 ? ` ${"★".repeat(parseInt(stars))}` : "";
+            showNotification(`Cast: ${name}${starText}!`);
+
+            // Permanently remove card from hand after animation
+            setTimeout(() => {
+              card.style.opacity = "0";
+              card.style.transform = "scale(0.8) translateY(-20px)";
+            }, 300);
+
+            setTimeout(() => {
+              card.remove();
+            }, 600);
+          } else {
+            showNotification("Not enough mana!");
+          }
+        });
+
+        // Hover to show tooltip
+        card.addEventListener("mouseenter", () => {
+          const name = card.dataset.name;
+          const cost = card.dataset.cost;
+          const stars = parseInt(card.dataset.stars);
+          console.log(
+            `Hovering: ${name} | Cost: ${cost} | Power: ${
+              stars > 0 ? "Held " + stars + " levels" : "Base"
+            }`
+          );
+        });
+      });
+
+      // Keyboard shortcuts (Q, W, E, R)
+      document.addEventListener("keydown", (e) => {
+        const key = e.key.toLowerCase();
+        const cards = document.querySelectorAll(".hand-card");
+        const keyMap = { q: 0, w: 1, e: 2, r: 3 };
+
+        if (key in keyMap) {
+          const card = cards[keyMap[key]];
+          if (card) card.click();
+        }
+      });
+
+      // Initial update
+      updateManaDisplay();
+      updateCardAffordability();
+
+      // Simulate mana gain from kills
+      setInterval(() => {
+        const bonus = Math.random() * 3; // Random kill
+        mana = Math.min(maxMana, mana + bonus);
+        updateManaDisplay();
+      }, 3000);
+    </script>
+  </body>
+</html>

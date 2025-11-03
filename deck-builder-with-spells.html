@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Subsisters - Deck Builder with Spell System</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Audiowide&family=Exo+2:wght@400;700&family=Space+Grotesk:wght@300;400&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 300;
+        background: linear-gradient(180deg, #0a0a1f 0%, #1a0a2e 100%);
+        color: #00ffff;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .container {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 20px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+      }
+
+      header {
+        text-align: center;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.5);
+        border: 2px solid #ff00ff;
+        box-shadow: 0 0 20px #ff00ff;
+        margin-bottom: 30px;
+        position: relative;
+      }
+
+      h1 {
+        font-family: "Audiowide", sans-serif;
+        font-size: 2.5em;
+        text-shadow: 0 0 5px #00ffff, 0 0 10px #ff00ff;
+        letter-spacing: 0.1em;
+      }
+
+      .back-link {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        padding: 10px 20px;
+        background: rgba(0, 255, 255, 0.2);
+        border: 2px solid #00ffff;
+        color: #00ffff;
+        text-decoration: none;
+        font-family: "Exo 2", sans-serif;
+        font-weight: 700;
+        font-size: 0.9em;
+        border-radius: 5px;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .back-link:hover {
+        background: rgba(0, 255, 255, 0.4);
+        box-shadow: 0 0 15px #00ffff;
+        transform: translateX(-3px);
+      }
+
+      .back-link::before {
+        content: "◄";
+        font-size: 1.2em;
+      }
+
+      .deck-stats {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+
+      .deck-count {
+        font-size: 1.5em;
+        padding: 5px 15px;
+        background: rgba(255, 0, 255, 0.3);
+        border: 2px solid #ff00ff;
+        border-radius: 5px;
+        box-shadow: 0 0 10px #ff00ff;
+      }
+
+      .deck-split {
+        font-size: 0.9em;
+        opacity: 0.8;
+      }
+
+      .split-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        margin: 3px 0;
+        white-space: nowrap;
+      }
+
+      .split-label {
+        color: #00ffff;
+      }
+
+      .split-value {
+        font-weight: bold;
+        color: #ffd700;
+      }
+
+      .main-layout {
+        display: grid;
+        grid-template-columns: 1fr 350px;
+        gap: 20px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .collection-panel {
+        background: rgba(0, 0, 0, 0.7);
+        border: 2px solid #00ffff;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .deck-panel {
+        background: rgba(0, 0, 0, 0.7);
+        border: 2px solid #ff00ff;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 0 20px rgba(255, 0, 255, 0.3);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .panel-title {
+        font-family: "Exo 2", sans-serif;
+        font-weight: 700;
+        font-size: 1.5em;
+        margin-bottom: 20px;
+        text-align: center;
+        padding-bottom: 10px;
+        border-bottom: 2px solid currentColor;
+      }
+
+      .filter-bar {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .filter-btn {
+        padding: 8px 16px;
+        background: rgba(0, 255, 255, 0.2);
+        border: 2px solid #00ffff;
+        color: #00ffff;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 0.9em;
+        border-radius: 5px;
+      }
+
+      .filter-btn:hover {
+        background: rgba(0, 255, 255, 0.4);
+        box-shadow: 0 0 10px #00ffff;
+      }
+
+      .filter-btn.active {
+        background: rgba(255, 0, 255, 0.4);
+        border-color: #ff00ff;
+        color: #ff00ff;
+        box-shadow: 0 0 10px #ff00ff;
+      }
+
+      /* Card Type Badge */
+      .filter-btn.spell::before {
+        content: "⚡ ";
+      }
+
+      .filter-btn.permanent::before {
+        content: "🛡️ ";
+      }
+
+      /* Rarity filter colors */
+      .filter-btn.rarity-common {
+        border-color: #ffffff;
+        color: #ffffff;
+      }
+
+      .filter-btn.rarity-common.active {
+        background: #ffffff;
+        color: #0a0a1f;
+        border-color: #ffffff;
+        box-shadow: 0 0 15px #ffffff;
+      }
+
+      .filter-btn.rarity-rare {
+        border-color: #4169e1;
+        color: #4169e1;
+      }
+
+      .filter-btn.rarity-rare.active {
+        background: #4169e1;
+        color: #ffffff;
+        border-color: #4169e1;
+        box-shadow: 0 0 15px #4169e1;
+      }
+
+      .filter-btn.rarity-epic {
+        border-color: #9370db;
+        color: #9370db;
+      }
+
+      .filter-btn.rarity-epic.active {
+        background: #9370db;
+        color: #ffffff;
+        border-color: #9370db;
+        box-shadow: 0 0 15px #9370db;
+      }
+
+      .filter-btn.rarity-legendary {
+        border-color: #ffd700;
+        color: #ffd700;
+      }
+
+      .filter-btn.rarity-legendary.active {
+        background: #ffd700;
+        color: #0a0a1f;
+        border-color: #ffd700;
+        box-shadow: 0 0 15px #ffd700;
+      }
+
+      .filter-divider {
+        width: 2px;
+        background: rgba(255, 255, 255, 0.2);
+        margin: 0 5px;
+      }
+
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 15px;
+        overflow-y: auto;
+        padding: 25px 20px 25px 25px;
+        flex: 1;
+        align-content: start;
+        min-height: 0;
+      }
+
+      .card {
+        aspect-ratio: 2/3;
+        background: linear-gradient(
+          135deg,
+          rgba(0, 0, 0, 0.8) 0%,
+          rgba(20, 0, 40, 0.8) 100%
+        );
+        border: 2px solid;
+        border-radius: 8px;
+        padding: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+      }
+
+      .card.common {
+        border-color: #ffffff;
+      }
+      .card.rare {
+        border-color: #4169e1;
+      }
+      .card.epic {
+        border-color: #9370db;
+      }
+      .card.legendary {
+        border-color: #ffd700;
+      }
+
+      /* Spell cards have special styling */
+      .card.spell {
+        border-width: 3px;
+        box-shadow: 0 0 15px rgba(255, 0, 255, 0.3);
+      }
+
+      .card.spell::after {
+        content: "⚡";
+        position: absolute;
+        bottom: 5px;
+        right: 5px;
+        font-size: 1.2em;
+        opacity: 0.7;
+      }
+
+      .card:hover {
+        transform: scale(1.1) translateY(-5px);
+        box-shadow: 0 5px 15px currentColor;
+        z-index: 100;
+      }
+
+      .card-icon {
+        font-size: 2.5em;
+        margin: 10px 0;
+        filter: drop-shadow(0 0 5px currentColor);
+      }
+
+      .card-name {
+        font-family: "Exo 2", sans-serif;
+        font-size: 0.75em;
+        text-align: center;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .card-type {
+        font-size: 0.6em;
+        opacity: 0.7;
+        text-transform: uppercase;
+      }
+
+      .card-copies {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        background: rgba(0, 0, 0, 0.8);
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 0.7em;
+        border: 1px solid currentColor;
+      }
+
+      .deck-area {
+        border: 2px dashed #ff00ff;
+        border-radius: 8px;
+        padding: 15px;
+        background: rgba(255, 0, 255, 0.05);
+        display: flex;
+        flex-direction: column;
+        max-height: 450px;
+      }
+
+      /* Deck split visualization */
+      .deck-split-visual {
+        margin-bottom: 15px;
+        padding: 15px;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .split-bar {
+        height: 30px;
+        border-radius: 5px;
+        overflow: hidden;
+        display: flex;
+        margin-bottom: 10px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+      }
+
+      .split-segment {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8em;
+        font-weight: bold;
+        color: white;
+        text-shadow: 0 0 5px black;
+        transition: all 0.3s;
+      }
+
+      .split-permanents {
+        background: linear-gradient(90deg, #00ffff 0%, #0088ff 100%);
+      }
+
+      .split-spells {
+        background: linear-gradient(90deg, #ff00ff 0%, #ff0088 100%);
+      }
+
+      .split-legend {
+        display: flex;
+        justify-content: space-around;
+        font-size: 0.85em;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 3px;
+      }
+
+      .deck-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        max-height: 450px;
+        min-height: 300px;
+      }
+
+      .deck-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(0, 0, 0, 0.6);
+        padding: 8px;
+        border-radius: 5px;
+        border: 1px solid #ff00ff;
+        transition: all 0.3s;
+      }
+
+      .deck-card.spell {
+        border-color: #ff00ff;
+        border-width: 2px;
+        background: rgba(255, 0, 255, 0.1);
+      }
+
+      .deck-card.permanent {
+        border-color: #00ffff;
+        background: rgba(0, 255, 255, 0.05);
+      }
+
+      .deck-card:hover {
+        transform: translateX(5px);
+      }
+
+      .deck-card-count {
+        min-width: 30px;
+        height: 30px;
+        background: rgba(255, 0, 255, 0.3);
+        border: 2px solid #ff00ff;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 0.9em;
+      }
+
+      .deck-card.permanent .deck-card-count {
+        background: rgba(0, 255, 255, 0.2);
+        border-color: #00ffff;
+      }
+
+      .deck-card.spell .deck-card-count {
+        background: rgba(255, 0, 255, 0.3);
+        border-color: #ff00ff;
+      }
+
+      .deck-card-icon {
+        font-size: 1.5em;
+      }
+
+      .deck-card-info {
+        flex: 1;
+        font-size: 0.85em;
+      }
+
+      .deck-card-name {
+        font-family: "Exo 2", sans-serif;
+        font-weight: 700;
+      }
+
+      .deck-card-type {
+        opacity: 0.7;
+        font-size: 0.9em;
+      }
+
+      .remove-btn {
+        background: rgba(255, 0, 0, 0.3);
+        border: 1px solid #ff0000;
+        color: #ff0000;
+        padding: 4px 8px;
+        cursor: pointer;
+        border-radius: 3px;
+        transition: all 0.3s;
+      }
+
+      .remove-btn:hover {
+        background: rgba(255, 0, 0, 0.5);
+        box-shadow: 0 0 10px #ff0000;
+      }
+
+      .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+      }
+
+      .btn {
+        flex: 1;
+        padding: 15px;
+        font-size: 1.2em;
+        border: 2px solid;
+        background: rgba(0, 0, 0, 0.5);
+        cursor: pointer;
+        transition: all 0.3s;
+        font-family: "Audiowide", sans-serif;
+        border-radius: 5px;
+      }
+
+      .btn-start {
+        border-color: #00ff00;
+        color: #00ff00;
+      }
+
+      .btn-start:hover {
+        background: rgba(0, 255, 0, 0.2);
+        box-shadow: 0 0 20px #00ff00;
+      }
+
+      .btn-clear {
+        border-color: #ff00ff;
+        color: #ff00ff;
+      }
+
+      .btn-clear:hover {
+        background: rgba(255, 0, 255, 0.2);
+        box-shadow: 0 0 20px #ff00ff;
+      }
+
+      .info-box {
+        margin-top: 15px;
+        padding: 15px;
+        background: rgba(255, 215, 0, 0.1);
+        border: 2px solid #ffd700;
+        border-radius: 8px;
+        font-size: 0.9em;
+        line-height: 1.6;
+      }
+
+      .info-title {
+        font-family: "Exo 2", sans-serif;
+        color: #ffd700;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <a href="index.html" class="back-link">BACK</a>
+        <h1>✦ DECK BUILDER ✦</h1>
+        <div class="deck-stats">
+          <div class="deck-split">
+            <div class="split-row">
+              <span class="split-label">Permanents:</span>
+              <span class="split-value" id="permanentCount">0</span>
+            </div>
+            <div class="split-row">
+              <span class="split-label">Spells:</span>
+              <span class="split-value" id="spellCount">0</span>
+            </div>
+          </div>
+          <div class="deck-count"><span id="deckCount">0</span> / 25</div>
+        </div>
+      </header>
+
+      <div class="main-layout">
+        <!-- Collection Panel -->
+        <div class="collection-panel">
+          <h2 class="panel-title">COLLECTION</h2>
+
+          <div class="filter-bar">
+            <button
+              class="filter-btn active"
+              data-filter="all"
+              data-filter-type="type"
+            >
+              ALL
+            </button>
+            <button
+              class="filter-btn permanent"
+              data-filter="permanent"
+              data-filter-type="type"
+            >
+              PERMANENTS
+            </button>
+            <button
+              class="filter-btn spell"
+              data-filter="spell"
+              data-filter-type="type"
+            >
+              SPELLS
+            </button>
+            <button
+              class="filter-btn"
+              data-filter="weapon"
+              data-filter-type="type"
+            >
+              Weapons
+            </button>
+            <button
+              class="filter-btn"
+              data-filter="item"
+              data-filter-type="type"
+            >
+              Items
+            </button>
+
+            <div class="filter-divider"></div>
+
+            <button
+              class="filter-btn rarity-common"
+              data-filter="common"
+              data-filter-type="rarity"
+            >
+              Common
+            </button>
+            <button
+              class="filter-btn rarity-rare"
+              data-filter="rare"
+              data-filter-type="rarity"
+            >
+              Rare
+            </button>
+            <button
+              class="filter-btn rarity-epic"
+              data-filter="epic"
+              data-filter-type="rarity"
+            >
+              Epic
+            </button>
+            <button
+              class="filter-btn rarity-legendary"
+              data-filter="legendary"
+              data-filter-type="rarity"
+            >
+              Legendary
+            </button>
+          </div>
+
+          <div class="cards-grid" id="collectionGrid"></div>
+        </div>
+
+        <!-- Deck Panel -->
+        <div class="deck-panel">
+          <h2 class="panel-title">YOUR DECK</h2>
+
+          <div class="deck-split-visual">
+            <div class="split-bar">
+              <div
+                class="split-segment split-permanents"
+                id="permanentBar"
+                style="width: 60%"
+              >
+                60% Permanent
+              </div>
+              <div
+                class="split-segment split-spells"
+                id="spellBar"
+                style="width: 40%"
+              >
+                40% Spells
+              </div>
+            </div>
+            <div class="split-legend">
+              <div class="legend-item">
+                <div
+                  class="legend-color"
+                  style="
+                    background: linear-gradient(
+                      90deg,
+                      #00ffff 0%,
+                      #0088ff 100%
+                    );
+                  "
+                ></div>
+                <span>Permanent Upgrades</span>
+              </div>
+              <div class="legend-item">
+                <div
+                  class="legend-color"
+                  style="
+                    background: linear-gradient(
+                      90deg,
+                      #ff00ff 0%,
+                      #ff0088 100%
+                    );
+                  "
+                ></div>
+                <span>Spell Cards</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="deck-area">
+            <div class="deck-cards" id="deckCards"></div>
+          </div>
+
+          <div class="info-box">
+            <div class="info-title">⚡ Spell Strategy Tip:</div>
+            <div>
+              • More spells = tactical flexibility<br />
+              • More permanents = consistent power<br />
+              • Balanced = best of both worlds<br />
+              • Spells held longer = more powerful!
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn btn-clear" onclick="clearDeck()">CLEAR</button>
+            <button class="btn btn-start" onclick="startRun()">START ▶</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const cardDatabase = [
+        // Permanent Weapons
+        {
+          id: "aries",
+          name: "Aries",
+          cardType: "permanent",
+          type: "weapon",
+          rarity: "common",
+          icon: "♈",
+          desc: "Piercing ram attacks",
+        },
+        {
+          id: "gemini",
+          name: "Gemini",
+          cardType: "permanent",
+          type: "weapon",
+          rarity: "common",
+          icon: "♊",
+          desc: "Twin projectiles",
+        },
+        {
+          id: "leo",
+          name: "Leo",
+          cardType: "permanent",
+          type: "weapon",
+          rarity: "rare",
+          icon: "♌",
+          desc: "Solar flare burst",
+        },
+        {
+          id: "scorpio",
+          name: "Scorpio",
+          cardType: "permanent",
+          type: "weapon",
+          rarity: "epic",
+          icon: "♏",
+          desc: "Venomous strikes",
+        },
+
+        // Permanent Items
+        {
+          id: "galaxy-heart",
+          name: "Galaxy Heart",
+          cardType: "permanent",
+          type: "item",
+          rarity: "rare",
+          icon: "♥",
+          desc: "Life steal on hit",
+        },
+        {
+          id: "comet-core",
+          name: "Comet Core",
+          cardType: "permanent",
+          type: "item",
+          rarity: "epic",
+          icon: "☄",
+          desc: "Critical hit chance",
+        },
+        {
+          id: "nebula-dust",
+          name: "Nebula Dust",
+          cardType: "permanent",
+          type: "item",
+          rarity: "common",
+          icon: "✨",
+          desc: "Move speed boost",
+        },
+
+        // SPELL CARDS (NEW!)
+        {
+          id: "meteor-strike",
+          name: "Meteor Strike",
+          cardType: "spell",
+          type: "spell",
+          rarity: "rare",
+          icon: "☄",
+          desc: "Massive AoE damage",
+          cost: 50,
+        },
+        {
+          id: "blink-step",
+          name: "Blink Step",
+          cardType: "spell",
+          type: "spell",
+          rarity: "common",
+          icon: "⚡",
+          desc: "Teleport + afterimage",
+          cost: 30,
+        },
+        {
+          id: "time-dilation",
+          name: "Time Dilation",
+          cardType: "spell",
+          type: "spell",
+          rarity: "epic",
+          icon: "⏰",
+          desc: "Slow all enemies",
+          cost: 80,
+        },
+        {
+          id: "cosmic-annihilation",
+          name: "Cosmic Annihilation",
+          cardType: "spell",
+          type: "spell",
+          rarity: "legendary",
+          icon: "💥",
+          desc: "Clear screen",
+          cost: 100,
+        },
+        {
+          id: "shield-burst",
+          name: "Shield Burst",
+          cardType: "spell",
+          type: "spell",
+          rarity: "rare",
+          icon: "🛡️",
+          desc: "Invulnerability",
+          cost: 40,
+        },
+        {
+          id: "xp-surge",
+          name: "XP Surge",
+          cardType: "spell",
+          type: "spell",
+          rarity: "rare",
+          icon: "⭐",
+          desc: "Instant XP gain",
+          cost: 60,
+        },
+        {
+          id: "star-guardian",
+          name: "Star Guardian",
+          cardType: "spell",
+          type: "spell",
+          rarity: "rare",
+          icon: "✦",
+          desc: "Summon orbital",
+          cost: 50,
+        },
+        {
+          id: "lightning-storm",
+          name: "Lightning Storm",
+          cardType: "spell",
+          type: "spell",
+          rarity: "epic",
+          icon: "⚡",
+          desc: "Chain lightning",
+          cost: 70,
+        },
+      ];
+
+      let currentDeck = [];
+      let currentTypeFilter = "all";
+      let currentRarityFilter = null;
+
+      function init() {
+        renderCollection();
+        setupFilters();
+        updateDeckDisplay();
+      }
+
+      function renderCollection() {
+        const grid = document.getElementById("collectionGrid");
+        grid.innerHTML = "";
+
+        const filtered = cardDatabase.filter((card) => {
+          // Check type filter
+          let typeMatch = false;
+          if (currentTypeFilter === "all") {
+            typeMatch = true;
+          } else if (currentTypeFilter === "permanent") {
+            typeMatch = card.cardType === "permanent";
+          } else if (currentTypeFilter === "spell") {
+            typeMatch = card.cardType === "spell";
+          } else {
+            typeMatch = card.type === currentTypeFilter;
+          }
+
+          // Check rarity filter
+          let rarityMatch =
+            currentRarityFilter === null || card.rarity === currentRarityFilter;
+
+          return typeMatch && rarityMatch;
+        });
+
+        filtered.forEach((card) => {
+          const cardEl = document.createElement("div");
+          cardEl.className = `card ${card.rarity} ${card.cardType}`;
+
+          const copiesInDeck = currentDeck.filter(
+            (c) => c.id === card.id
+          ).length;
+          const maxCopies =
+            card.rarity === "legendary" ? 1 : card.rarity === "epic" ? 2 : 3;
+
+          cardEl.innerHTML = `
+                    ${
+                      copiesInDeck > 0
+                        ? `<div class="card-copies">${copiesInDeck}/${maxCopies}</div>`
+                        : ""
+                    }
+                    <div class="card-type">${card.type}</div>
+                    <div class="card-icon">${card.icon}</div>
+                    <div class="card-name">${card.name}</div>
+                `;
+
+          cardEl.onclick = () => addToDeck(card, maxCopies);
+          grid.appendChild(cardEl);
+        });
+      }
+
+      function addToDeck(card, maxCopies) {
+        const copiesInDeck = currentDeck.filter((c) => c.id === card.id).length;
+
+        if (currentDeck.length >= 25) {
+          alert("Deck is full! (25/25)");
+          return;
+        }
+
+        if (copiesInDeck >= maxCopies) {
+          alert(`Maximum ${maxCopies} copies allowed!`);
+          return;
+        }
+
+        currentDeck.push(card);
+        updateDeckDisplay();
+        renderCollection();
+      }
+
+      function removeFromDeck(cardId) {
+        const index = currentDeck.findIndex((c) => c.id === cardId);
+        if (index !== -1) {
+          currentDeck.splice(index, 1);
+          updateDeckDisplay();
+          renderCollection();
+        }
+      }
+
+      function updateDeckDisplay() {
+        const deckEl = document.getElementById("deckCards");
+        deckEl.innerHTML = "";
+
+        // Count permanents vs spells
+        const permanents = currentDeck.filter(
+          (c) => c.cardType === "permanent"
+        ).length;
+        const spells = currentDeck.filter((c) => c.cardType === "spell").length;
+        const total = currentDeck.length;
+
+        // Update counts
+        document.getElementById("deckCount").textContent = total;
+        document.getElementById("permanentCount").textContent = permanents;
+        document.getElementById("spellCount").textContent = spells;
+
+        // Update split bar
+        if (total > 0) {
+          const permPercent = (permanents / total) * 100;
+          const spellPercent = (spells / total) * 100;
+
+          document.getElementById("permanentBar").style.width =
+            permPercent + "%";
+          document.getElementById("spellBar").style.width = spellPercent + "%";
+
+          document.getElementById("permanentBar").textContent =
+            permPercent > 15 ? Math.round(permPercent) + "% Permanent" : "";
+          document.getElementById("spellBar").textContent =
+            spellPercent > 15 ? Math.round(spellPercent) + "% Spells" : "";
+        }
+
+        // Group cards by ID and count them
+        const cardGroups = {};
+        currentDeck.forEach((card) => {
+          if (!cardGroups[card.id]) {
+            cardGroups[card.id] = {
+              card: card,
+              count: 0,
+            };
+          }
+          cardGroups[card.id].count++;
+        });
+
+        // Render unique deck cards with counts
+        Object.values(cardGroups).forEach(({ card, count }) => {
+          const deckCard = document.createElement("div");
+          deckCard.className = `deck-card ${card.cardType}`;
+          deckCard.innerHTML = `
+                    <div class="deck-card-count">${count}</div>
+                    <div class="deck-card-icon">${card.icon}</div>
+                    <div class="deck-card-info">
+                        <div class="deck-card-name">${card.name}</div>
+                        <div class="deck-card-type">${card.cardType} - ${card.rarity}</div>
+                    </div>
+                    <button class="remove-btn" onclick="removeFromDeck('${card.id}')">X</button>
+                `;
+          deckEl.appendChild(deckCard);
+        });
+      }
+
+      function clearDeck() {
+        if (currentDeck.length === 0) return;
+        if (confirm("Clear your entire deck?")) {
+          currentDeck = [];
+          updateDeckDisplay();
+          renderCollection();
+        }
+      }
+
+      function startRun() {
+        if (currentDeck.length < 20) {
+          alert(
+            `Deck must have at least 20 cards! (Currently ${currentDeck.length}/25)`
+          );
+          return;
+        }
+
+        const permanents = currentDeck.filter(
+          (c) => c.cardType === "permanent"
+        ).length;
+        const spells = currentDeck.filter((c) => c.cardType === "spell").length;
+
+        alert(
+          `Starting run!\n\nDeck composition:\n${permanents} Permanent upgrades\n${spells} Spell cards\n\n${
+            spells > permanents
+              ? "Spell-heavy build - high skill ceiling!"
+              : permanents > spells
+              ? "Permanent-heavy build - consistent power!"
+              : "Balanced build - versatile!"
+          }`
+        );
+      }
+
+      function setupFilters() {
+        document.querySelectorAll(".filter-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const filterType = btn.dataset.filterType;
+            const filterValue = btn.dataset.filter;
+
+            if (filterType === "type") {
+              // Remove active from all type filters
+              document
+                .querySelectorAll('[data-filter-type="type"]')
+                .forEach((b) => {
+                  b.classList.remove("active");
+                });
+              btn.classList.add("active");
+              currentTypeFilter = filterValue;
+            } else if (filterType === "rarity") {
+              // Toggle rarity filter
+              if (btn.classList.contains("active")) {
+                btn.classList.remove("active");
+                currentRarityFilter = null;
+              } else {
+                // Remove active from all rarity filters
+                document
+                  .querySelectorAll('[data-filter-type="rarity"]')
+                  .forEach((b) => {
+                    b.classList.remove("active");
+                  });
+                btn.classList.add("active");
+                currentRarityFilter = filterValue;
+              }
+            }
+
+            renderCollection();
+          };
+        });
+      }
+
+      init();
+    </script>
+  </body>
+</html>
